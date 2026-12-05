@@ -1,0 +1,1577 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>게임 모음</title>
+<style>
+  :root {
+    --bg: #f4f7fb;
+    --card: #ffffff;
+    --primary: #4f46e5;
+    --primary-light: #e0e7ff;
+    --accent: #f59e0b;
+    --success: #10b981;
+    --danger: #ef4444;
+    --text: #1e293b;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; }
+  body { margin: 0; padding: 8px; background: var(--bg); color: var(--text); display: flex; justify-content: center; min-height: 100dvh; }
+  .app { width: 100%; max-width: 500px; display: flex; flex-direction: column; }
+
+  /* 메인 메뉴 */
+  .main-menu { display: flex; flex-direction: column; gap: 12px; }
+  .menu-title { text-align: center; font-size: 24px; font-weight: 900; margin: 12px 0; }
+  .game-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .game-card {
+    background: var(--card); border-radius: 16px; padding: 24px 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08); text-align: center; cursor: pointer;
+  }
+  .game-icon { font-size: 42px; margin-bottom: 8px; }
+  .game-name { font-size: 16px; font-weight: 800; }
+  .game-desc { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  .game-header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .help-btn {
+    padding: 6px 10px; border: none; border-radius: 8px; background: #e2e8f0;
+    font-weight: 700; cursor: pointer; font-size: 13px;
+  }
+  .back-btn {
+    padding: 8px 12px; border: none; border-radius: 10px; background: #e2e8f0;
+    font-weight: 700; cursor: pointer; font-size: 14px;
+  }
+  .game-title { font-size: 18px; font-weight: 900; flex: 1; }
+
+  /* 틱택토 - 화면 가득 */
+  .ttt-wrap {
+    display: flex; flex-direction: column; height: calc(100dvh - 70px); gap: 8px;
+    width: 100%; max-width: 100%; overflow-x: hidden;
+  }
+  .mode-select { display: flex; gap: 6px; width: 100%; }
+  .mode-btn {
+    flex: 1; padding: 8px; border: 2px solid #e2e8f0; border-radius: 10px;
+    background: white; font-weight: 700; cursor: pointer; font-size: 13px;
+  }
+  .mode-btn.active { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
+  .status { text-align: center; font-size: 16px; font-weight: 800; }
+  .board {
+    width: 100%; max-width: min(100%, calc(100dvh - 180px));
+    aspect-ratio: 1; margin: 0 auto;
+    display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
+    gap: 8px; background: #e2e8f0; padding: 8px; border-radius: 14px;
+    min-height: 0; flex-shrink: 1;
+  }
+  .cell {
+    background: white; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: clamp(28px, 9.6vw, 72px); font-weight: 900; cursor: pointer; user-select: none;
+    aspect-ratio: 1; min-height: 0; overflow: hidden; line-height: 1;
+  }
+  .cell.x { color: #ef4444; }
+  .cell.o { color: #3b82f6; }
+  .cell.win { background: #dcfce7; }
+  .cell.last { animation: blink 0.7s ease-in-out infinite; }
+  @keyframes blink { 0%,100% { opacity:1; } 50% { opacity:0.35; } }
+  .reset-btn {
+    padding: 12px; border: none; border-radius: 12px; background: var(--primary);
+    color: white; font-size: 16px; font-weight: 800; cursor: pointer;
+  }
+
+  /* 오목 */
+  .omok-wrap {
+    display: flex; flex-direction: column; height: calc(100dvh - 70px); gap: 8px;
+    width: 100%; overflow: hidden;
+  }
+  .omok-status { text-align: center; font-size: 16px; font-weight: 800; }
+  .omok-undo-info {
+    display: flex; justify-content: space-around; font-size: 13px; font-weight: 700;
+    background: var(--card); border-radius: 10px; padding: 6px; margin-bottom: 4px;
+  }
+  .omok-actions { display: flex; gap: 8px; }
+  .omok-actions .reset-btn { flex: 1; }
+  .omok-board-wrap {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    overflow: auto; -webkit-overflow-scrolling: touch;
+  }
+  .omok-board {
+    display: grid; grid-template-columns: repeat(15, 1fr);
+    gap: 0; background: #d4a574; border: 2px solid #8b5a2b; border-radius: 4px;
+    width: min(100%, calc(100dvh - 160px)); aspect-ratio: 1;
+  }
+  .omok-cell {
+    aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; position: relative;
+  }
+  .omok-cell::before {
+    content: ''; position: absolute; inset: 0;
+    background: 
+      linear-gradient(#8b5a2b, #8b5a2b) center/1px 100% no-repeat,
+      linear-gradient(#8b5a2b, #8b5a2b) center/100% 1px no-repeat;
+    pointer-events: none;
+  }
+  .stone {
+    width: 70%; height: 70%; border-radius: 50%; z-index: 1;
+    box-shadow: 1px 1px 2px rgba(0,0,0,0.4);
+  }
+  .stone.black { background: radial-gradient(circle at 30% 30%, #666, #111); }
+  .stone.white { background: radial-gradient(circle at 30% 30%, #fff, #ddd); border: 1px solid #ccc; }
+  .stone.last { animation: omokBlink 0.8s ease-in-out infinite; }
+  @keyframes omokBlink { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
+  .omok-cell.win { background: rgba(16, 185, 129, 0.3); }
+
+  /* 주사위 게임 스타일 */
+  .dice-wrap { display: flex; flex-direction: column; gap: 8px; }
+  .header {
+    background: var(--card); border-radius: 12px; padding: 8px 10px;
+    display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  }
+  .room-box { display: flex; align-items: center; gap: 4px; font-size: 12px; flex: 1; }
+  .room-box input {
+    width: 58px; padding: 4px 5px; border: 1.5px solid #cbd5e1; border-radius: 6px;
+    font-weight: bold; text-align: center; font-size: 12px;
+  }
+  .btn-sm { padding: 5px 8px; border: none; border-radius: 7px; background: var(--primary); color: white; font-weight: bold; font-size: 11px; }
+  .btn-sm.secondary { background: #64748b; }
+  .tabs { display: flex; gap: 4px; background: var(--card); border-radius: 12px; padding: 4px; }
+  .tab { flex: 1; padding: 8px 4px; border: none; border-radius: 8px; background: transparent; font-weight: 700; font-size: 14px; }
+  .tab.active { background: var(--primary); color: white; }
+  .target-panel {
+    background: linear-gradient(135deg, #4f46e5, #6366f1); color: white;
+    border-radius: 14px; padding: 8px 10px; display: flex; align-items: stretch; gap: 8px;
+  }
+  .target-info { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+  .target-num { font-size: 32px; font-weight: 900; }
+  .diff-btns { display: flex; flex-direction: column; gap: 4px; width: 72px; }
+  .diff-btn {
+    flex: 1; border: none; border-radius: 8px; font-weight: 800; font-size: 13px; cursor: pointer;
+    background: rgba(255,255,255,0.2); color: white;
+  }
+  .diff-btn.active { background: white; color: var(--primary); }
+  .section { background: var(--card); border-radius: 12px; padding: 8px 10px; }
+  .section-title { font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 6px; display: flex; justify-content: space-between; }
+  .board-row { display: flex; gap: 6px; }
+  .dice-area { flex: 3; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); gap: 6px; }
+  .ops-area { flex: 2; display: grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); gap: 6px; }
+  .num-card, .op-btn {
+    aspect-ratio: 1; border-radius: 10px; font-size: 20px; font-weight: 900;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; border: 2px solid; position: relative;
+  }
+  .num-card { background: #fffbeb; border-color: #fcd34d; color: #b45309; }
+  .num-card.selected { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
+  .num-card.used { background: #f1f5f9; border-color: #e2e8f0; color: var(--muted); opacity: 0.6; }
+  .num-card.used::after { content: '✓'; position: absolute; top: 1px; right: 3px; font-size: 10px; color: var(--success); }
+  .op-btn { background: #fff7ed; border-color: #fb923c; color: #c2410c; }
+  .op-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
+  .created-list { display: flex; flex-wrap: wrap; gap: 6px; min-height: 36px; }
+  .created-card {
+    padding: 6px 10px; border-radius: 8px; border: 2px solid #93c5fd;
+    background: #eff6ff; color: #1d4ed8; font-weight: 800; font-size: 16px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; position: relative;
+  }
+  .created-card.used { background: #f1f5f9; border-color: #e2e8f0; color: var(--muted); opacity: 0.6; }
+  .created-card.used::after { content: '✓'; position: absolute; top: 1px; right: 3px; font-size: 10px; color: var(--success); }
+  .created-card small { font-size: 9px; color: #60a5fa; }
+  .calc-row {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    background: var(--card); border-radius: 12px; padding: 8px; border: 2px solid #e2e8f0;
+  }
+  .slot {
+    min-width: 44px; height: 40px; border-radius: 8px; border: 2px dashed #cbd5e1; background: #f8fafc;
+    display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 900;
+  }
+  .slot.filled { border-style: solid; border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
+  .slot.op { border-color: #fb923c; color: #c2410c; background: #fff7ed; }
+  .preview-val {
+    font-size: 18px; font-weight: 900; padding: 6px 10px; border-radius: 8px;
+    background: #ecfdf5; color: var(--success); border: 2px solid #a7f3d0; min-width: 60px; text-align: center;
+  }
+  .preview-val.invalid { background: #fef2f2; color: var(--danger); border-color: #fecaca; font-size: 11px; }
+  .action-row { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 6px; }
+  .btn-confirm { padding: 10px; border: none; border-radius: 10px; background: var(--success); color: white; font-weight: 800; }
+  .btn-confirm:disabled { background: #cbd5e1; }
+  .btn-sub { padding: 10px 4px; border: none; border-radius: 10px; background: #e2e8f0; font-size: 12px; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- 메인 메뉴 -->
+  <div id="mainMenu" class="main-menu">
+    <div class="menu-title">🎮 게임 모음</div>
+    <div class="game-grid">
+      <div class="game-card" onclick="showGame('dice')">
+        <div class="game-icon">🎲</div>
+        <div class="game-name">주사위 숫자 만들기</div>
+        <div class="game-desc">목표 숫자 만들기</div>
+      </div>
+      <div class="game-card" onclick="showGame('ttt')">
+        <div class="game-icon">⭕❌</div>
+        <div class="game-name">틱택토</div>
+        <div class="game-desc">기본 / 슬라이딩</div>
+      </div>
+      <div class="game-card" onclick="showGame('omok')">
+        <div class="game-icon">⚫⚪</div>
+        <div class="game-name">오목</div>
+        <div class="game-desc">5개 연속</div>
+      </div>
+      <div class="game-card" onclick="showGame('memory')">
+        <div class="game-icon">🃏</div>
+        <div class="game-name">메모리 카드</div>
+        <div class="game-desc">짝 맞추기</div>
+      </div>
+      <div class="game-card" onclick="showGame('game2048')">
+        <div class="game-icon">🔢</div>
+        <div class="game-name">2048</div>
+        <div class="game-desc">숫자 합치기</div>
+      </div>
+      <div class="game-card" onclick="showGame('baseball')">
+        <div class="game-icon">⚾</div>
+        <div class="game-name">숫자야구</div>
+        <div class="game-desc">숫자 추리</div>
+      </div>
+      <div class="game-card" onclick="showGame('othello')">
+        <div class="game-icon" style="font-size:22px; line-height:1.1; letter-spacing:0;">
+          ⚪⚫<br>⚫⚪
+        </div>
+        <div class="game-name">오셀로</div>
+        <div class="game-desc">돌 뒤집기</div>
+      </div>
+      <div class="game-card" onclick="showGame('td')">
+        <div class="game-icon">🏰</div>
+        <div class="game-name">타워 디펜스</div>
+        <div class="game-desc">적 막기</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 틱택토 -->
+  <div id="tttGame" style="display:none;">
+    <div class="game-header">
+      <button class="back-btn" onclick="showMain()">← 메뉴</button>
+      <div class="game-title">틱택토</div>
+      <button class="help-btn" onclick="showHelp('ttt')">❓ 도움말</button>
+    </div>
+    <div class="ttt-wrap">
+      <div class="mode-select">
+        <button class="mode-btn active" id="modeClassic" onclick="setMode('classic')">기본 규칙</button>
+        <button class="mode-btn" id="modeSliding" onclick="setMode('sliding')">3개 슬라이딩</button>
+      </div>
+      <div class="status" id="tttStatus">X의 차례</div>
+      <div class="board" id="tttBoard"></div>
+      <button class="reset-btn" onclick="resetTTT()">다시 시작</button>
+    </div>
+  </div>
+
+  <!-- 오목 -->
+  <div id="omokGame" style="display:none;">
+    <div class="game-header">
+      <button class="back-btn" onclick="showMain()">← 메뉴</button>
+      <div class="game-title">오목</div>
+      <button class="help-btn" onclick="showHelp('omok')">❓ 도움말</button>
+    </div>
+    <div class="omok-wrap">
+      <div class="omok-undo-info">
+        <span>⚫ 흑 되돌리기: <b id="undoBlack">3</b></span>
+        <span>⚪ 백 되돌리기: <b id="undoWhite">3</b></span>
+      </div>
+      <div class="omok-status" id="omokStatus">⚫ 흑의 차례</div>
+      <div class="omok-board-wrap">
+        <div class="omok-board" id="omokBoard"></div>
+      </div>
+      <div class="omok-actions">
+        <button class="reset-btn" style="background:#64748b;" onclick="undoOmok()">↩ 되돌리기</button>
+        <button class="reset-btn" onclick="resetOmok()">다시 시작</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 메모리 카드 -->
+  <div id="memoryGame" style="display:none;">
+    <div class="game-header">
+      <button class="back-btn" onclick="showMain()">← 메뉴</button>
+      <div class="game-title">메모리 카드</div>
+      <button class="help-btn" onclick="showHelp('memory')">❓ 도움말</button>
+    </div>
+    <div style="text-align:center; font-weight:800; margin-bottom:8px;" id="memoryStatus">짝을 맞춰보세요!</div>
+    <div id="memoryBoard" style="display:grid; grid-template-columns:repeat(4,1fr); gap:8px;"></div>
+    <button class="reset-btn" style="margin-top:12px;" onclick="resetMemory()">다시 시작</button>
+  </div>
+
+  <!-- 2048 -->
+  <div id="game2048" style="display:none;">
+    <div class="game-header">
+      <button class="back-btn" onclick="showMain()">← 메뉴</button>
+      <div class="game-title">2048</div>
+      <button class="help-btn" onclick="showHelp('game2048')">❓ 도움말</button>
+    </div>
+    <div style="text-align:center; font-weight:800; margin-bottom:8px;">점수: <span id="score2048">0</span></div>
+    <div id="board2048" style="display:grid; grid-template-columns:repeat(4,1fr); gap:6px; background:#bbada0; padding:6px; border-radius:8px; max-width:360px; margin:0 auto;"></div>
+    <div style="display:flex; align-items:center; gap:12px; margin-top:12px; max-width:360px; margin-left:auto; margin-right:auto;">
+      <button class="reset-btn" style="background:#64748b; flex:1;" onclick="reset2048()">다시 시작</button>
+      <div style="display:grid; grid-template-columns:repeat(3, 1fr); grid-template-rows:repeat(2, 1fr); gap:6px; width:160px;">
+        <div></div>
+        <button class="reset-btn" onclick="move2048('up')">↑</button>
+        <div></div>
+        <button class="reset-btn" onclick="move2048('left')">←</button>
+        <button class="reset-btn" onclick="move2048('down')">↓</button>
+        <button class="reset-btn" onclick="move2048('right')">→</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 숫자야구 -->
+  <div id="baseballGame" style="display:none;">
+    <div class="game-header">
+      <button class="back-btn" onclick="showMain()">← 메뉴</button>
+      <div class="game-title">숫자야구</div>
+      <button class="help-btn" onclick="showHelp('baseball')">❓ 도움말</button>
+    </div>
+    <div style="text-align:center; margin-bottom:12px; font-size:clamp(14px, 4vw, 18px);">3자리 숫자를 맞춰보세요 (1-9, 중복 없음)</div>
+    <div style="display:flex; gap:8px; justify-content:center; margin-bottom:12px;">
+      <input id="baseballInput" type="number" maxlength="3" style="width:30%; max-width:120px; padding:10px; font-size:clamp(16px, 5vw, 24px); text-align:center; border-radius:8px; border:2px solid #cbd5e1;">
+      <button class="reset-btn" onclick="guessBaseball()">확인</button>
+    </div>
+    <div id="baseballLog" style="font-size:clamp(14px, 4.5vw, 20px); line-height:1.5;"></div>
+    <button class="reset-btn" style="margin-top:12px; background:#64748b;" onclick="resetBaseball()">다시 시작</button>
+  </div>
+
+  <!-- 오셀로 -->
+  <div id="othelloGame" style="display:none;">
+    <div class="game-header">
+      <button class="back-btn" onclick="showMain()">← 메뉴</button>
+      <div class="game-title">오셀로</div>
+      <button class="help-btn" onclick="showHelp('othello')">❓ 도움말</button>
+    </div>
+    <div style="text-align:center; font-weight:800; margin-bottom:8px;" id="othelloStatus">⚫ 흑의 차례</div>
+    <div style="text-align:center; font-weight:700; margin-bottom:8px; font-size:15px;">
+      ⚫ <span id="blackScore">2</span> &nbsp; ⚪ <span id="whiteScore">2</span>
+    </div>
+    <div id="othelloBoard" style="display:grid; grid-template-columns:repeat(8,1fr); gap:2px; background:#2d5016; padding:4px; border-radius:8px; max-width:360px; margin:0 auto;"></div>
+    <button class="reset-btn" style="margin-top:12px;" onclick="resetOthello()">다시 시작</button>
+  </div>
+
+  <!-- 타워 디펜스 -->
+  <div id="tdGame" style="display:none;">
+    <div class="game-header">
+      <button class="back-btn" onclick="showMain()">← 메뉴</button>
+      <div class="game-title">타워 디펜스</div>
+      <button class="help-btn" onclick="showHelp('td')">❓ 도움말</button>
+      <button class="reset-btn" style="background:#64748b; margin-left:auto; padding:6px 10px;" onclick="confirmResetTD()">다시 시작</button>
+    </div>
+    <div style="text-align:center; font-weight:800; margin-bottom:8px;">
+      💰 <span id="tdMoney">150</span> &nbsp; ❤️ <span id="tdLives">10</span> &nbsp; 웨이브: <span id="tdWave">1</span> &nbsp; 맵: <span id="tdMapName">초원</span>
+    </div>
+    <canvas id="tdCanvas" width="360" height="280" style="width:100%; max-width:360px; background:#1e293b; border-radius:8px; display:block; margin:0 auto;"></canvas>
+    <div style="display:flex; gap:6px; margin-top:8px; justify-content:center; flex-wrap:wrap;">
+      <button class="reset-btn" id="tdTypeBasic" style="background:#f59e0b;" onclick="selectTDType('basic')">기본 50</button>
+      <button class="reset-btn" id="tdTypeSniper" style="background:#3b82f6;" onclick="selectTDType('sniper')">저격 80</button>
+      <button class="reset-btn" id="tdTypeSplash" style="background:#ef4444;" onclick="selectTDType('splash')">폭발 100</button>
+      <button class="reset-btn" id="tdTypeSlow" style="background:#8b5cf6;" onclick="selectTDType('slow')">감속 70</button>
+      <button class="reset-btn" id="tdTypeRapid" style="background:#10b981;" onclick="selectTDType('rapid')">연사 60</button>
+      <button class="reset-btn" id="tdTypeLaser" style="background:#ec4899;" onclick="selectTDType('laser')">레이저 120</button>
+      <button class="reset-btn" onclick="startTDWave()">웨이브 시작</button>
+    </div>
+  </div>
+
+  <!-- 주사위 숫자 만들기 -->
+  <div id="diceGame" style="display:none;" class="dice-wrap">
+    <div class="game-header">
+      <button class="back-btn" onclick="showMain()">← 메뉴</button>
+      <div class="game-title">주사위 숫자 만들기</div>
+      <button class="help-btn" onclick="showHelp('dice')">❓ 도움말</button>
+    </div>
+    <div class="header">
+      <div class="room-box">
+        <span>방:</span><input id="roomInput" value="HOME1" maxlength="8">
+        <span>이름:</span><input id="nameInput" value="우리아이" maxlength="8">
+        <button class="btn-sm" onclick="joinRoom()">입장</button>
+      </div>
+      <div style="display:flex; gap:4px;">
+        <button class="btn-sm secondary" onclick="showHint()">힌트</button>
+        <button class="btn-sm" onclick="nextRound()">새 문제</button>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" id="tabBtnGame" onclick="switchTab('game')">🎲 게임</button>
+      <button class="tab" id="tabBtnFriends" onclick="switchTab('friends')">👨‍👩‍👧‍👦 친구들</button>
+    </div>
+    <div id="tab-game">
+      <div class="target-panel">
+        <div class="target-info">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div>🎯 목표 숫자 (<span id="roundLabel">1R</span>)</div>
+            <div class="target-num" id="targetNum">00</div>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
+            <div style="font-size:11px; opacity:0.85;">주사위 각 1번씩만</div>
+            <div id="timerDisplay">⏱ 0초</div>
+          </div>
+        </div>
+        <div class="diff-btns">
+          <button class="diff-btn active" id="diffBeginner" onclick="setDifficulty('beginner')">초보</button>
+          <button class="diff-btn" id="diffBasic" onclick="setDifficulty('basic')">기본</button>
+        </div>
+      </div>
+      <div class="section">
+        <div class="section-title">
+          <span>🎲 주사위 (<b id="remainCount">6</b>)</span>
+        </div>
+        <div class="board-row">
+          <div class="dice-area" id="diceGrid"></div>
+          <div class="ops-area">
+            <button class="op-btn" data-op="+" onclick="selectOp('+')">+</button>
+            <button class="op-btn" data-op="-" onclick="selectOp('-')">-</button>
+            <button class="op-btn" data-op="×" onclick="selectOp('×')">×</button>
+            <button class="op-btn" data-op="÷" onclick="selectOp('÷')">÷</button>
+          </div>
+        </div>
+      </div>
+      <div class="section">
+        <div class="section-title"><span>🧩 만든 숫자</span></div>
+        <div class="created-list" id="createdList"></div>
+      </div>
+      <div class="calc-row">
+        <div class="slot" id="slotA" onclick="clearSlot('A')">?</div>
+        <button class="swap-btn" onclick="swapSlots()" style="width:24px;height:24px;border-radius:50%;border:1px solid #ccc;background:#fff;">↔</button>
+        <div class="slot op" id="slotOp" onclick="clearSlot('Op')">?</div>
+        <div class="slot" id="slotB" onclick="clearSlot('B')">?</div>
+        <span style="font-weight:900;">=</span>
+        <div class="preview-val" id="previewVal">미리보기</div>
+      </div>
+      <div class="action-row">
+        <button class="btn-confirm" id="confirmBtn" disabled onclick="applyCalc()">이 숫자로 만들기!</button>
+        <button class="btn-sub" onclick="undo()">↩ 되돌리기</button>
+        <button class="btn-sub" onclick="resetPuzzle()">🔄 초기화</button>
+      </div>
+    </div>
+    <div id="tab-friends" style="display:none;">
+      <div class="section">
+        <div class="section-title"><span>함께 푸는 친구들</span>
+          <button class="btn-sm" onclick="shareResult()">결과 공유</button>
+        </div>
+        <div id="leaderboard"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="tdGameOverModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); align-items:center; justify-content:center; z-index:57; padding:16px;">
+  <div style="background:white; border-radius:16px; padding:24px; max-width:320px; text-align:center;">
+    <div style="font-size:48px; margin-bottom:8px;">💀</div>
+    <h3 style="margin:0 0 8px 0;">게임 오버</h3>
+    <p style="margin:0 0 16px 0;">웨이브 <b id="tdGameOverWave">1</b>에서 생명이 모두 소진되었습니다.</p>
+    <div style="display:flex; flex-direction:column; gap:8px;">
+      <button class="reset-btn" style="background:#10b981;" onclick="retryCurrentWave()">이 웨이브 다시 도전</button>
+      <button class="reset-btn" style="background:#64748b;" onclick="exitToMainFromTD()">메인으로</button>
+    </div>
+  </div>
+</div>
+
+<div id="tdResetModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); align-items:center; justify-content:center; z-index:56; padding:16px;">
+  <div style="background:white; border-radius:16px; padding:20px; max-width:320px; text-align:center;">
+    <h3 style="margin:0 0 12px 0;">다시 시작</h3>
+    <p style="margin:0 0 16px 0; font-size:15px;">게임을 처음부터 다시 시작하시겠습니까?<br>현재 진행 상황이 모두 사라집니다.</p>
+    <div style="display:flex; gap:8px;">
+      <button class="reset-btn" style="flex:1; background:#ef4444;" onclick="doResetTD()">다시 시작</button>
+      <button class="reset-btn" style="flex:1; background:#64748b;" onclick="closeResetModal()">취소</button>
+    </div>
+  </div>
+</div>
+
+<div id="tdTowerModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); align-items:center; justify-content:center; z-index:55; padding:16px;">
+  <div style="background:white; border-radius:16px; padding:20px; max-width:320px; text-align:center;">
+    <h3 id="tdModalTitle" style="margin:0 0 12px 0;">타워</h3>
+    <div id="tdModalInfo" style="font-size:14px; margin-bottom:16px; line-height:1.5;"></div>
+    <div style="display:flex; gap:8px;">
+      <button id="tdUpgradeBtn" class="reset-btn" style="flex:1;" onclick="upgradeSelectedTower()">업그레이드</button>
+      <button class="reset-btn" style="flex:1; background:#ef4444;" onclick="removeSelectedTower()">제거</button>
+    </div>
+    <button class="btn-confirm" style="margin-top:12px; width:100%; background:#64748b;" onclick="closeTDModal()">닫기</button>
+  </div>
+</div>
+
+<div id="helpModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); align-items:center; justify-content:center; z-index:60; padding:16px;">
+  <div style="background:white; border-radius:16px; padding:20px; max-width:360px; max-height:80vh; overflow-y:auto;">
+    <h3 id="helpTitle" style="margin:0 0 12px 0;">도움말</h3>
+    <div id="helpContent" style="font-size:15px; line-height:1.6;"></div>
+    <button class="btn-confirm" style="margin-top:16px; width:100%;" onclick="closeHelp()">확인</button>
+  </div>
+</div>
+
+<div id="boardWinModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); align-items:center; justify-content:center; z-index:50;">
+  <div style="background:white; border-radius:16px; padding:24px; text-align:center; max-width:320px;">
+    <div style="font-size:48px;" id="boardWinEmoji">🎉</div>
+    <h3 id="boardWinTitle">승리!</h3>
+    <p id="boardWinMessage" style="margin:12px 0; font-size:16px;"></p>
+    <button class="btn-confirm" onclick="closeBoardWinModal()">확인</button>
+  </div>
+</div>
+
+<div id="winModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); align-items:center; justify-content:center; z-index:50;">
+  <div style="background:white; border-radius:16px; padding:20px; text-align:center; max-width:320px;">
+    <div style="font-size:40px;">🎉</div>
+    <h3>목표 숫자 완성!</h3>
+    <p id="winSummary"></p>
+    <button class="btn-confirm" onclick="closeModalAndNext()">다음 문제</button>
+  </div>
+</div>
+
+<script>
+function showHelp(game) {
+  const helps = {
+    dice: { title: '주사위 숫자 만들기', content: '🎲 주사위 숫자로 목표 숫자를 만들어보세요!<br><br>• 주사위 숫자를 하나씩 골라요<br>• + - × ÷ 기호로 계산해요<br>• 만든 숫자도 다시 사용할 수 있어요<br>• 목표 숫자와 같아지면 성공!' },
+    ttt: { title: '틱택토', content: '⭕❌ 가로, 세로, 대각선으로 3개를 먼저 만들면 이겨요!<br><br>• 기본: 그냥 두기<br>• 슬라이딩: 각자 3개만 둘 수 있고, 4번째를 두면 가장 오래된 게 사라져요' },
+    omok: { title: '오목', content: '⚫⚪ 가로, 세로, 대각선으로 5개를 먼저 만들면 이겨요!<br><br>• 흑이 먼저 시작해요<br>• 되돌리기는 각자 3번까지 할 수 있어요' },
+    memory: { title: '메모리 카드', content: '🃏 같은 그림 카드를 짝으로 맞춰보세요!<br><br>• 카드를 두 장 뒤집어요<br>• 같은 그림이면 짝이 돼요<br>• 모든 짝을 맞추면 성공!' },
+    game2048: { title: '2048', content: '🔢 같은 숫자를 합쳐서 더 큰 숫자를 만들어보세요!<br><br>• 방향 버튼을 눌러 숫자를 움직여요<br>• 같은 숫자가 만나면 합쳐져요<br>• 2048을 만들면 성공!' },
+    baseball: { title: '숫자야구', content: '⚾ 3자리 숫자를 맞춰보세요!<br><br>• 1~9 중에서 서로 다른 숫자 3개예요 (0 없음)<br>• S(스트라이크): 숫자와 자리가 맞음<br>• B(볼): 숫자는 맞지만 자리가 다름<br>• 시도 횟수가 표시돼요<br>• 3S가 되면 정답!' },
+    othello: { title: '오셀로', content: '⚫⚪ 상대 돌을 내 돌로 뒤집어서 더 많은 돌을 가져가세요!<br><br>• 상대 돌을 내 돌로 둘러싸면 뒤집어요<br>• 둘 수 있는 곳만 둘 수 있어요<br>• 더 이상 둘 곳이 없으면 종료!' },
+    td: { title: '타워 디펜스', content: '🏰 다양한 타워로 적을 막으세요!<br><br>• 타워 종류를 고르고 맵을 터치해서 설치<br>• 경로(회색) 위에는 설치 불가<br>• 타워를 다시 터치하면 업그레이드 (최대 3레벨)<br>• 기본: 균형, 저격: 사거리 길고 강함, 폭발: 범위 공격<br>• 공격 시 이펙트가 표시돼요' }
+  };
+  const h = helps[game] || { title: '도움말', content: '규칙을 확인해보세요!' };
+  document.getElementById('helpTitle').textContent = h.title;
+  document.getElementById('helpContent').innerHTML = h.content;
+  document.getElementById('helpModal').style.display = 'flex';
+}
+function closeHelp() {
+  document.getElementById('helpModal').style.display = 'none';
+}
+
+// ===== 페이지 전환 =====
+function showMain() {
+  document.getElementById('mainMenu').style.display = 'flex';
+  document.getElementById('tttGame').style.display = 'none';
+  document.getElementById('diceGame').style.display = 'none';
+  document.getElementById('omokGame').style.display = 'none';
+  document.getElementById('memoryGame').style.display = 'none';
+  document.getElementById('game2048').style.display = 'none';
+  document.getElementById('baseballGame').style.display = 'none';
+  document.getElementById('othelloGame').style.display = 'none';
+  document.getElementById('tdGame').style.display = 'none';
+}
+function showGame(game) {
+  document.getElementById('mainMenu').style.display = 'none';
+  document.getElementById('tttGame').style.display = game === 'ttt' ? 'block' : 'none';
+  document.getElementById('diceGame').style.display = game === 'dice' ? 'flex' : 'none';
+  document.getElementById('omokGame').style.display = game === 'omok' ? 'block' : 'none';
+  document.getElementById('memoryGame').style.display = game === 'memory' ? 'block' : 'none';
+  document.getElementById('game2048').style.display = game === 'game2048' ? 'block' : 'none';
+  document.getElementById('baseballGame').style.display = game === 'baseball' ? 'block' : 'none';
+  document.getElementById('othelloGame').style.display = game === 'othello' ? 'block' : 'none';
+  document.getElementById('tdGame').style.display = game === 'td' ? 'block' : 'none';
+  if (game === 'ttt') setTimeout(resetTTT, 10);
+  if (game === 'dice') initRound();
+  if (game === 'omok') setTimeout(resetOmok, 10);
+  if (game === 'memory') setTimeout(resetMemory, 10);
+  if (game === 'game2048') setTimeout(reset2048, 10);
+  if (game === 'baseball') setTimeout(resetBaseball, 10);
+  if (game === 'othello') setTimeout(resetOthello, 10);
+  if (game === 'td') setTimeout(resetTD, 10);
+}
+
+// ===== 틱택토 =====
+let mode = 'classic';
+let board = Array(9).fill(null);
+let current = 'X';
+let gameOver = false;
+let moves = { X: [], O: [] };
+let lastMove = null;
+let oldestMove = null;
+const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('modeClassic').classList.toggle('active', m === 'classic');
+  document.getElementById('modeSliding').classList.toggle('active', m === 'sliding');
+  resetTTT();
+}
+function resetTTT() {
+  board = Array(9).fill(null);
+  current = 'X';
+  gameOver = false;
+  moves = { X: [], O: [] };
+  omokLastMove = null;
+  oldestMove = null;
+  document.getElementById('tttStatus').textContent = 'X의 차례';
+  renderBoard();
+}
+function checkWin() {
+  for (const [a,b,c] of wins) {
+    if (board[a] && board[a] === board[b] && board[a] === board[c]) return [a,b,c];
+  }
+  return null;
+}
+function cellClick(i) {
+  if (gameOver || board[i]) return;
+  if (mode === 'sliding' && moves[current].length >= 3) {
+    const oldest = moves[current].shift();
+    board[oldest] = null;
+  }
+  if (mode === 'sliding') moves[current].push(i);
+  board[i] = current;
+  const winCells = checkWin();
+  if (winCells) {
+    gameOver = true;
+    document.getElementById('tttStatus').textContent = current + ' 승리!';
+    renderBoard(winCells);
+    showBoardWin(current === 'X' ? 'X' : 'O', current + ' 승리!');
+    return;
+  }
+  if (board.every(c => c)) {
+    gameOver = true;
+    document.getElementById('tttStatus').textContent = '무승부!';
+    renderBoard();
+    return;
+  }
+  current = current === 'X' ? 'O' : 'X';
+  document.getElementById('tttStatus').textContent = current + '의 차례';
+  // 점멸 대상: 슬라이딩이고 현재 차례 플레이어가 3개 이상인 경우, 가장 오래된 기호
+  if (mode === 'sliding' && moves[current].length >= 3) {
+    oldestMove = moves[current][0];
+  } else {
+    oldestMove = null;
+  }
+  renderBoard();
+}
+function renderBoard(winCells = []) {
+  const el = document.getElementById('tttBoard');
+  el.innerHTML = '';
+  board.forEach((val, i) => {
+    const div = document.createElement('div');
+    let cls = 'cell';
+    if (val) cls += ' ' + val.toLowerCase();
+    if (winCells.includes(i)) cls += ' win';
+    if (mode === 'sliding' && oldestMove === i && !gameOver) cls += ' last';
+    div.className = cls;
+    div.textContent = val || '';
+    div.onclick = () => cellClick(i);
+    el.appendChild(div);
+  });
+}
+
+// ===== 주사위 게임 =====
+function hashStr(str) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function createRNG(seed) {
+  return function() {
+    let t = seed += 0x6D2B79F5;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function generatePuzzle(room, round) {
+  const rng = createRNG(hashStr(`${room.toUpperCase()}-R${round}`));
+  const diceValues = Array.from({ length: 6 }, () => Math.floor(rng() * 6) + 1);
+  const reachable = new Map();
+  for (let t = 0; t < 300; t++) {
+    let pool = diceValues.map(v => ({ val: v }));
+    let steps = [];
+    while (pool.length > 1) {
+      const a = pool.splice(Math.floor(rng() * pool.length), 1)[0];
+      const b = pool.splice(Math.floor(rng() * pool.length), 1)[0];
+      const ops = [];
+      if (difficulty === 'beginner') {
+        ops.push({ val: a.val + b.val, text: `${a.val} + ${b.val} = ${a.val + b.val}` });
+        if (a.val >= b.val) ops.push({ val: a.val - b.val, text: `${a.val} - ${b.val} = ${a.val - b.val}` });
+        else ops.push({ val: b.val - a.val, text: `${b.val} - ${a.val} = ${b.val - a.val}` });
+      } else {
+        ops.push({ val: a.val + b.val, text: `${a.val} + ${b.val} = ${a.val + b.val}` });
+        ops.push({ val: a.val * b.val, text: `${a.val} × ${b.val} = ${a.val * b.val}` });
+        if (a.val >= b.val) ops.push({ val: a.val - b.val, text: `${a.val} - ${b.val} = ${a.val - b.val}` });
+        else ops.push({ val: b.val - a.val, text: `${b.val} - ${a.val} = ${b.val - a.val}` });
+        if (b.val && a.val % b.val === 0) ops.push({ val: a.val / b.val, text: `${a.val} ÷ ${b.val} = ${a.val / b.val}` });
+        else if (a.val && b.val % a.val === 0) ops.push({ val: b.val / a.val, text: `${b.val} ÷ ${a.val} = ${b.val / a.val}` });
+      }
+      const chosen = ops[Math.floor(rng() * ops.length)];
+      steps.push(chosen.text);
+      if (chosen.val >= 1 && chosen.val <= 100 && !reachable.has(chosen.val)) reachable.set(chosen.val, [...steps]);
+      pool.push({ val: chosen.val });
+    }
+  }
+  const keys = Array.from(reachable.keys()).filter(k => difficulty !== 'basic' || (k >= 33 && k <= 99));
+  const target = keys.length ? keys[Math.floor(rng() * keys.length)] : (difficulty === 'basic' ? 48 : 12);
+  return { diceValues, target, hintSteps: reachable.get(target) || [] };
+}
+
+let round = 1, target = 0, hintSteps = [], dice = [], created = [], logs = [], history = [];
+let nextCreatedId = 1, selA = null, selB = null, selOp = null;
+let startTime = Date.now(), timerInterval = null, solved = false, solvedTime = 0, players = [];
+let difficulty = 'basic'; // 'beginner' | 'basic'
+
+function setDifficulty(d) {
+  difficulty = d;
+  document.getElementById('diffBeginner').classList.toggle('active', d === 'beginner');
+  document.getElementById('diffBasic').classList.toggle('active', d === 'basic');
+  // 연산 버튼 표시/숨김
+  document.querySelectorAll('.op-btn').forEach(btn => {
+    const op = btn.dataset.op;
+    if (d === 'beginner' && (op === '×' || op === '÷')) {
+      btn.style.display = 'none';
+    } else {
+      btn.style.display = '';
+    }
+  });
+  initRound();
+}
+function switchTab(tab) {
+  document.getElementById('tab-game').style.display = tab === 'game' ? 'block' : 'none';
+  document.getElementById('tab-friends').style.display = tab === 'friends' ? 'block' : 'none';
+  document.getElementById('tabBtnGame').classList.toggle('active', tab === 'game');
+  document.getElementById('tabBtnFriends').classList.toggle('active', tab === 'friends');
+}
+function initRound() {
+  const room = document.getElementById('roomInput').value.trim() || 'HOME1';
+  const puzzle = generatePuzzle(room, round);
+  target = puzzle.target;
+  hintSteps = puzzle.hintSteps;
+  dice = puzzle.diceValues.map((v, i) => ({ id: `d${i}`, value: v, used: false }));
+  created = []; logs = []; history = []; nextCreatedId = 1;
+  selA = selB = selOp = null; solved = false; startTime = Date.now();
+  document.getElementById('roundLabel').textContent = round + 'R';
+  document.getElementById('targetNum').textContent = target;
+  document.getElementById('winModal').style.display = 'none';
+  if (timerInterval) clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    if (!solved) document.getElementById('timerDisplay').textContent = '⏱ ' + Math.floor((Date.now() - startTime) / 1000) + '초';
+  }, 500);
+  const myName = document.getElementById('nameInput').value.trim() || '나';
+  players = [{ name: myName, time: null, expr: '' }];
+  renderDice();
+}
+function joinRoom() { round = 1; initRound(); }
+function nextRound() { round++; initRound(); }
+function getItem(id) { return dice.find(d => d.id === id) || created.find(c => c.id === id); }
+function selectNumber(id) {
+  const item = getItem(id);
+  if (!item || item.used || solved) return;
+  if (selA === id) selA = null;
+  else if (selB === id) selB = null;
+  else if (!selA) selA = id;
+  else if (!selB) selB = id;
+  else selB = id;
+  renderDice();
+}
+function selectOp(op) {
+  if (solved) return;
+  selOp = (selOp === op) ? null : op;
+  renderDice();
+}
+function clearSlot(which) {
+  if (which === 'A') selA = null;
+  if (which === 'B') selB = null;
+  if (which === 'Op') selOp = null;
+  renderDice();
+}
+function swapSlots() { [selA, selB] = [selB, selA]; renderDice(); }
+function evaluatePreview() {
+  if (!selA || !selB || !selOp) return { valid: false, msg: '숫자와 기호 선택' };
+  const a = getItem(selA).value, b = getItem(selB).value;
+  if (selOp === '+') return { valid: true, value: a + b };
+  if (selOp === '×') return { valid: true, value: a * b };
+  if (selOp === '-') return a >= b ? { valid: true, value: a - b } : { valid: false, msg: '작은 수에서 못 빼요' };
+  if (selOp === '÷') {
+    if (!b) return { valid: false, msg: '0으로 못 나눔' };
+    if (a % b !== 0) return { valid: false, msg: '나누어떨어지지 않음' };
+    return { valid: true, value: a / b };
+  }
+  return { valid: false, msg: '오류' };
+}
+function applyCalc() {
+  const res = evaluatePreview();
+  if (!res.valid) return;
+  history.push({ dice: JSON.parse(JSON.stringify(dice)), created: JSON.parse(JSON.stringify(created)), logs: [...logs] });
+  const itemA = getItem(selA), itemB = getItem(selB);
+  itemA.used = true; itemB.used = true;
+  const expr = `${itemA.value} ${selOp} ${itemB.value}`;
+  created.push({ id: `c${nextCreatedId++}`, value: res.value, label: expr, used: false });
+  logs.push(`${expr} = ${res.value}`);
+  selA = selB = selOp = null;
+  renderDice();
+  if (res.value === target) {
+    solved = true;
+    solvedTime = Math.floor((Date.now() - startTime) / 1000);
+    document.getElementById('winSummary').innerHTML = `<b>${solvedTime}초</b> 만에 ${target} 완성!<br>${logs.join('<br>')}`;
+    document.getElementById('winModal').style.display = 'flex';
+  }
+}
+function undo() {
+  if (!history.length || solved) return;
+  const prev = history.pop();
+  dice = prev.dice; created = prev.created; logs = prev.logs;
+  selA = selB = selOp = null;
+  renderDice();
+}
+function resetPuzzle() {
+  if (solved) return;
+  dice.forEach(d => d.used = false);
+  created = []; logs = []; history = [];
+  selA = selB = selOp = null;
+  renderDice();
+}
+function showHint() { alert('💡 힌트:\n' + (hintSteps[0] || '힌트 없음')); }
+function shareResult() {
+  const text = `🎲 방:${document.getElementById('roomInput').value} / ${round}R\n목표:${target}\n풀이:\n${logs.join('\n')}`;
+  navigator.clipboard?.writeText(text).then(() => alert('복사되었습니다!')) || prompt('복사:', text);
+}
+function closeModalAndNext() { document.getElementById('winModal').style.display = 'none'; nextRound(); }
+
+function renderDice() {
+  const diceGrid = document.getElementById('diceGrid');
+  diceGrid.innerHTML = '';
+  let remain = 0;
+  dice.forEach(d => {
+    if (!d.used) remain++;
+    const btn = document.createElement('div');
+    btn.className = 'num-card' + (d.used ? ' used' : '') + (selA === d.id || selB === d.id ? ' selected' : '');
+    btn.textContent = d.value;
+    btn.onclick = () => selectNumber(d.id);
+    diceGrid.appendChild(btn);
+  });
+  document.getElementById('remainCount').textContent = remain;
+
+  const createdList = document.getElementById('createdList');
+  createdList.innerHTML = created.length ? '' : '<span style="font-size:12px;color:#94a3b8;">아직 없음</span>';
+  created.forEach(c => {
+    const div = document.createElement('div');
+    div.className = 'created-card' + (c.used ? ' used' : '') + (selA === c.id || selB === c.id ? ' selected' : '');
+    div.innerHTML = `<span>${c.value}</span><small>${c.label}</small>`;
+    div.onclick = () => selectNumber(c.id);
+    createdList.appendChild(div);
+  });
+
+  document.getElementById('slotA').textContent = selA ? getItem(selA).value : '?';
+  document.getElementById('slotA').className = 'slot' + (selA ? ' filled' : '');
+  document.getElementById('slotB').textContent = selB ? getItem(selB).value : '?';
+  document.getElementById('slotB').className = 'slot' + (selB ? ' filled' : '');
+  document.getElementById('slotOp').textContent = selOp || '?';
+
+  document.querySelectorAll('.op-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.op === selOp));
+
+  const preview = evaluatePreview();
+  const pv = document.getElementById('previewVal');
+  const btn = document.getElementById('confirmBtn');
+  if (preview.valid) { pv.textContent = preview.value; pv.className = 'preview-val'; btn.disabled = false; }
+  else { pv.textContent = preview.msg; pv.className = 'preview-val invalid'; btn.disabled = true; }
+}
+
+showMain();
+setDifficulty('basic');
+
+// ===== 오목 =====
+const OMOK_SIZE = 15;
+let omokBoard = Array(OMOK_SIZE * OMOK_SIZE).fill(null);
+let omokCurrent = 'black';
+let omokGameOver = false;
+let omokHistory = [];
+let undoBlack = 3;
+let undoWhite = 3;
+let lastBlack = null;
+let lastWhite = null;
+let omokLastMove = null;
+
+function resetOmok() {
+  omokBoard = Array(OMOK_SIZE * OMOK_SIZE).fill(null);
+  omokCurrent = 'black';
+  omokGameOver = false;
+  omokHistory = [];
+  undoBlack = 3;
+  undoWhite = 3;
+  lastBlack = null;
+  lastWhite = null;
+  updateUndoDisplay();
+  document.getElementById('omokStatus').textContent = '⚫ 흑의 차례';
+  renderOmok();
+}
+function updateUndoDisplay() {
+  document.getElementById('undoBlack').textContent = undoBlack;
+  document.getElementById('undoWhite').textContent = undoWhite;
+}
+
+function omokIndex(r, c) { return r * OMOK_SIZE + c; }
+
+function checkOmokWin(r, c, color) {
+  const dirs = [[0,1],[1,0],[1,1],[1,-1]];
+  for (const [dr, dc] of dirs) {
+    let count = 1;
+    for (let d = 1; d < 5; d++) {
+      const nr = r + dr*d, nc = c + dc*d;
+      if (nr < 0 || nr >= OMOK_SIZE || nc < 0 || nc >= OMOK_SIZE) break;
+      if (omokBoard[omokIndex(nr, nc)] === color) count++; else break;
+    }
+    for (let d = 1; d < 5; d++) {
+      const nr = r - dr*d, nc = c - dc*d;
+      if (nr < 0 || nr >= OMOK_SIZE || nc < 0 || nc >= OMOK_SIZE) break;
+      if (omokBoard[omokIndex(nr, nc)] === color) count++; else break;
+    }
+    if (count >= 5) return true;
+  }
+  return false;
+}
+
+function omokClick(i) {
+  if (omokGameOver || omokBoard[i]) return;
+  // 되돌리기용 상태 저장
+  omokHistory.push({
+    board: [...omokBoard],
+    current: omokCurrent
+  });
+  const r = Math.floor(i / OMOK_SIZE), c = i % OMOK_SIZE;
+  omokBoard[i] = omokCurrent;
+  if (omokCurrent === 'black') lastBlack = i;
+  else lastWhite = i;
+  omokLastMove = i;
+  if (checkOmokWin(r, c, omokCurrent)) {
+    omokGameOver = true;
+    const winner = omokCurrent === 'black' ? '흑' : '백';
+    document.getElementById('omokStatus').textContent = (omokCurrent === 'black' ? '⚫ 흑' : '⚪ 백') + ' 승리!';
+    renderOmok();
+    showBoardWin(winner, winner + ' 승리!');
+    return;
+  }
+  if (omokBoard.every(x => x)) {
+    omokGameOver = true;
+    document.getElementById('omokStatus').textContent = '무승부!';
+    renderOmok();
+    return;
+  }
+  omokCurrent = omokCurrent === 'black' ? 'white' : 'black';
+  document.getElementById('omokStatus').textContent = (omokCurrent === 'black' ? '⚫ 흑' : '⚪ 백') + '의 차례';
+  renderOmok();
+}
+function undoOmok() {
+  if (omokGameOver || omokHistory.length === 0) return;
+  const lastPlayer = omokCurrent === 'black' ? 'white' : 'black'; // 직전 플레이어
+  if (lastPlayer === 'black' && undoBlack <= 0) return;
+  if (lastPlayer === 'white' && undoWhite <= 0) return;
+  if (lastPlayer === 'black') undoBlack--;
+  else undoWhite--;
+  const prev = omokHistory.pop();
+  omokBoard = prev.board;
+  omokCurrent = prev.current;
+  // 마지막 돌 위치 재계산
+  lastBlack = null;
+  lastWhite = null;
+  omokLastMove = null;
+  for (let j = omokBoard.length - 1; j >= 0; j--) {
+    if (omokBoard[j] === 'black' && lastBlack === null) lastBlack = j;
+    if (omokBoard[j] === 'white' && lastWhite === null) lastWhite = j;
+    if (omokLastMove === null && omokBoard[j]) omokLastMove = j;
+  }
+  updateUndoDisplay();
+  document.getElementById('omokStatus').textContent = (omokCurrent === 'black' ? '⚫ 흑' : '⚪ 백') + '의 차례';
+  renderOmok();
+}
+function showBoardWin(winner, message, isWin = true) {
+  document.getElementById('boardWinEmoji').textContent = isWin ? '🎉' : '😢';
+  document.getElementById('boardWinTitle').textContent = isWin ? winner + ' 승리!' : winner;
+  document.getElementById('boardWinMessage').innerHTML = isWin ? message + ' 축하합니다!' : message;
+  document.getElementById('boardWinModal').style.display = 'flex';
+}
+function closeBoardWinModal() {
+  document.getElementById('boardWinModal').style.display = 'none';
+}
+
+function renderOmok() {
+  const el = document.getElementById('omokBoard');
+  el.innerHTML = '';
+  for (let i = 0; i < OMOK_SIZE * OMOK_SIZE; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'omok-cell';
+    if (omokBoard[i]) {
+      const stone = document.createElement('div');
+      stone.className = 'stone ' + omokBoard[i] + (i === omokLastMove ? ' last' : '');
+      cell.appendChild(stone);
+    }
+    cell.onclick = () => omokClick(i);
+    el.appendChild(cell);
+  }
+}
+
+// ===== 메모리 카드 =====
+const memEmojis = ['🍎','🍊','🍋','🍇','🍓','🍑','🥝','🍒'];
+let memCards = [], memFlipped = [], memMatched = 0, memLock = false;
+function resetMemory() {
+  memCards = [...memEmojis, ...memEmojis].sort(() => Math.random() - 0.5);
+  memFlipped = []; memMatched = 0; memLock = false;
+  document.getElementById('memoryStatus').textContent = '짝을 맞춰보세요!';
+  renderMemory();
+}
+function renderMemory() {
+  const el = document.getElementById('memoryBoard');
+  el.innerHTML = '';
+  memCards.forEach((emoji, i) => {
+    const card = document.createElement('div');
+    card.style.cssText = 'aspect-ratio:1; background:#fffbeb; border:2px solid #fcd34d; color:#b45309; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:36px; font-weight:900; cursor:pointer; overflow:hidden;';
+    if (memCards[i] === 'matched') {
+      card.style.background = '#ecfdf5';
+      card.style.borderColor = '#a7f3d0';
+      card.style.color = '#10b981';
+      card.textContent = 'O';
+    } else if (memFlipped.includes(i)) {
+      card.style.background = '#e0e7ff';
+      card.style.borderColor = '#4f46e5';
+      card.style.color = '#4f46e5';
+      card.textContent = emoji;
+    } else {
+      card.textContent = '?';
+    }
+    card.onclick = () => flipMemory(i);
+    el.appendChild(card);
+  });
+}
+function flipMemory(i) {
+  if (memLock || memFlipped.includes(i) || memCards[i] === 'matched') return;
+  memFlipped.push(i);
+  renderMemory();
+  if (memFlipped.length === 2) {
+    memLock = true;
+    setTimeout(() => {
+      if (memCards[memFlipped[0]] === memCards[memFlipped[1]]) {
+        memCards[memFlipped[0]] = memCards[memFlipped[1]] = 'matched';
+        memMatched++;
+        if (memMatched === 8) document.getElementById('memoryStatus').textContent = '🎉 모두 맞췄어요!';
+      }
+      memFlipped = [];
+      memLock = false;
+      renderMemory();
+    }, 800);
+  }
+}
+
+// ===== 2048 =====
+let board2048 = [], score2048 = 0;
+function reset2048() {
+  board2048 = Array(16).fill(0);
+  score2048 = 0;
+  addTile2048(); addTile2048();
+  document.getElementById('score2048').textContent = score2048;
+  render2048();
+}
+function addTile2048() {
+  const empty = board2048.map((v,i) => v === 0 ? i : -1).filter(i => i >= 0);
+  if (empty.length) board2048[empty[Math.floor(Math.random()*empty.length)]] = Math.random() < 0.9 ? 2 : 4;
+}
+function render2048() {
+  const el = document.getElementById('board2048');
+  el.innerHTML = '';
+  board2048.forEach(v => {
+    const tile = document.createElement('div');
+    tile.style.cssText = 'aspect-ratio:1; background:' + (v ? '#eee4da' : '#cdc1b4') + '; border-radius:6px; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:20px;';
+    tile.textContent = v || '';
+    el.appendChild(tile);
+  });
+}
+function move2048(dir) {
+  // 간단한 이동 로직 (좌/우/상/하)
+  const size = 4;
+  let moved = false;
+  const slide = (arr) => {
+    const filtered = arr.filter(x => x);
+    for (let i = 0; i < filtered.length - 1; i++) {
+      if (filtered[i] === filtered[i+1]) {
+        filtered[i] *= 2;
+        score2048 += filtered[i];
+        filtered.splice(i+1, 1);
+      }
+    }
+    while (filtered.length < size) filtered.push(0);
+    return filtered;
+  };
+  if (dir === 'left') {
+    for (let r = 0; r < 4; r++) {
+      const row = board2048.slice(r*4, r*4+4);
+      const newRow = slide(row);
+      if (newRow.join() !== row.join()) moved = true;
+      for (let c = 0; c < 4; c++) board2048[r*4+c] = newRow[c];
+    }
+  } else if (dir === 'right') {
+    for (let r = 0; r < 4; r++) {
+      const row = board2048.slice(r*4, r*4+4).reverse();
+      const newRow = slide(row).reverse();
+      if (newRow.join() !== board2048.slice(r*4, r*4+4).join()) moved = true;
+      for (let c = 0; c < 4; c++) board2048[r*4+c] = newRow[c];
+    }
+  } else if (dir === 'up') {
+    for (let c = 0; c < 4; c++) {
+      const col = [board2048[c], board2048[c+4], board2048[c+8], board2048[c+12]];
+      const newCol = slide(col);
+      if (newCol.join() !== col.join()) moved = true;
+      for (let r = 0; r < 4; r++) board2048[r*4+c] = newCol[r];
+    }
+  } else if (dir === 'down') {
+    for (let c = 0; c < 4; c++) {
+      const col = [board2048[c+12], board2048[c+8], board2048[c+4], board2048[c]];
+      const newCol = slide(col);
+      if (newCol.join() !== col.join()) moved = true;
+      for (let r = 0; r < 4; r++) board2048[(3-r)*4+c] = newCol[r];
+    }
+  }
+  if (moved) {
+    addTile2048();
+    document.getElementById('score2048').textContent = score2048;
+    render2048();
+    if (isGameOver2048()) {
+      setTimeout(() => showBoardWin('게임 종료', '더 이상 이동할 수 없습니다!<br>최종 점수: <b>' + score2048 + '</b>', false), 200);
+    }
+  }
+}
+function isGameOver2048() {
+  if (board2048.some(v => v === 0)) return false;
+  for (let i = 0; i < 16; i++) {
+    const r = Math.floor(i / 4), c = i % 4;
+    if (c < 3 && board2048[i] === board2048[i + 1]) return false;
+    if (r < 3 && board2048[i] === board2048[i + 4]) return false;
+  }
+  return true;
+}
+
+// ===== 숫자야구 =====
+let baseballAnswer = '';
+let baseballTries = 0;
+function resetBaseball() {
+  const nums = [1,2,3,4,5,6,7,8,9].sort(() => Math.random()-0.5);
+  baseballAnswer = nums.slice(0,3).join('');
+  baseballTries = 0;
+  document.getElementById('baseballLog').innerHTML = '';
+  document.getElementById('baseballInput').value = '';
+}
+function guessBaseball() {
+  const guess = document.getElementById('baseballInput').value;
+  if (guess.length !== 3 || new Set(guess).size !== 3 || guess.includes('0')) { alert('1~9 중 서로 다른 3자리 숫자를 입력하세요'); return; }
+  baseballTries++;
+  let strike = 0, ball = 0;
+  for (let i = 0; i < 3; i++) {
+    if (guess[i] === baseballAnswer[i]) strike++;
+    else if (baseballAnswer.includes(guess[i])) ball++;
+  }
+  const log = document.getElementById('baseballLog');
+  const div = document.createElement('div');
+  div.style.marginBottom = '4px';
+  div.textContent = baseballTries + '회: ' + guess + ' → ' + strike + 'S ' + ball + 'B';
+  log.appendChild(div);
+  if (strike === 3) {
+    div.textContent += ' 🎉 정답!';
+    showBoardWin('정답', baseballTries + '번 만에 맞췄어요!', true);
+  }
+  document.getElementById('baseballInput').value = '';
+  // 스크롤 방지: 내용이 많아지면 우측 정렬 느낌으로 (간단히 최근 항목 강조)
+  if (log.children.length > 8) {
+    log.scrollTop = log.scrollHeight;
+  }
+}
+
+// ===== 오셀로 =====
+let othBoard = [], othCurrent = 'black';
+function resetOthello() {
+  othBoard = Array(64).fill(null);
+  othBoard[27] = othBoard[36] = 'white';
+  othBoard[28] = othBoard[35] = 'black';
+  othCurrent = 'black';
+  document.getElementById('othelloStatus').textContent = '⚫ 흑의 차례';
+  updateOthelloScore();
+  renderOthello();
+}
+function renderOthello() {
+  const el = document.getElementById('othelloBoard');
+  el.innerHTML = '';
+  for (let i = 0; i < 64; i++) {
+    const cell = document.createElement('div');
+    cell.style.cssText = 'aspect-ratio:1; background:#3d7a2a; border-radius:4px; display:flex; align-items:center; justify-content:center; cursor:pointer;';
+    if (othBoard[i]) {
+      const stone = document.createElement('div');
+      stone.style.cssText = 'width:70%; height:70%; border-radius:50%; background:' + (othBoard[i]==='black' ? '#111' : '#fff') + ';';
+      cell.appendChild(stone);
+    }
+    cell.onclick = () => othelloClick(i);
+    el.appendChild(cell);
+  }
+}
+function othelloClick(i) {
+  if (othBoard[i]) return;
+  const flips = getOthelloFlips(i, othCurrent);
+  if (flips.length === 0) return;
+  othBoard[i] = othCurrent;
+  flips.forEach(f => othBoard[f] = othCurrent);
+  updateOthelloScore();
+  othCurrent = othCurrent === 'black' ? 'white' : 'black';
+  // 다음 턴에 둘 곳이 있는지 확인
+  if (!hasValidMove(othCurrent)) {
+    const next = othCurrent === 'black' ? 'white' : 'black';
+    if (!hasValidMove(next)) {
+      // 둘 다 둘 곳이 없으면 종료
+      const b = othBoard.filter(s => s === 'black').length;
+      const w = othBoard.filter(s => s === 'white').length;
+      const winner = b > w ? '흑' : w > b ? '백' : '무승부';
+      showBoardWin(winner === '무승부' ? '무승부' : winner, winner === '무승부' ? '비겼습니다!' : winner + ' 승리!', winner !== '무승부');
+      return;
+    }
+    alert((othCurrent === 'black' ? '흑' : '백') + '은 둘 곳이 없어 턴을 넘깁니다.');
+    othCurrent = next;
+  }
+  document.getElementById('othelloStatus').textContent = (othCurrent === 'black' ? '⚫ 흑' : '⚪ 백') + '의 차례';
+  renderOthello();
+}
+function hasValidMove(color) {
+  for (let i = 0; i < 64; i++) {
+    if (!othBoard[i] && getOthelloFlips(i, color).length > 0) return true;
+  }
+  return false;
+}
+function getOthelloFlips(i, color) {
+  const dirs = [
+    {dr:-1, dc:-1}, {dr:-1, dc:0}, {dr:-1, dc:1},
+    {dr:0, dc:-1},               {dr:0, dc:1},
+    {dr:1, dc:-1},  {dr:1, dc:0}, {dr:1, dc:1}
+  ];
+  const flips = [];
+  const opp = color === 'black' ? 'white' : 'black';
+  const r0 = Math.floor(i / 8), c0 = i % 8;
+  for (const {dr, dc} of dirs) {
+    const line = [];
+    let r = r0 + dr, c = c0 + dc;
+    while (r >= 0 && r < 8 && c >= 0 && c < 8 && othBoard[r*8 + c] === opp) {
+      line.push(r*8 + c);
+      r += dr;
+      c += dc;
+    }
+    if (r >= 0 && r < 8 && c >= 0 && c < 8 && othBoard[r*8 + c] === color && line.length > 0) {
+      flips.push(...line);
+    }
+  }
+  return flips;
+}
+function updateOthelloScore() {
+  const black = othBoard.filter(s => s === 'black').length;
+  const white = othBoard.filter(s => s === 'white').length;
+  document.getElementById('blackScore').textContent = black;
+  document.getElementById('whiteScore').textContent = white;
+}
+
+// ===== 타워 디펜스 =====
+let tdTowers = [], tdEnemies = [], tdMoney = 150, tdLives = 10, tdWave = 1, tdRunning = false, tdAnim = null, tdSelectedType = 'basic', tdSelectedTower = null;
+const tdTypes = {
+  basic: {cost:50, range:70, damage:10, speed:25, color:'#f59e0b', name:'기본', upgrade:30},
+  sniper: {cost:80, range:120, damage:25, speed:50, color:'#3b82f6', name:'저격', upgrade:50},
+  splash: {cost:100, range:60, damage:8, speed:40, color:'#ef4444', name:'폭발', upgrade:60, splash:40},
+  slow: {cost:70, range:80, damage:6, speed:30, color:'#8b5cf6', name:'감속', upgrade:40, slow:0.6},
+  rapid: {cost:60, range:65, damage:5, speed:12, color:'#10b981', name:'연사', upgrade:35},
+  laser: {cost:120, range:100, damage:18, speed:35, color:'#ec4899', name:'레이저', upgrade:70}
+};
+const tdMaps = [
+  { name: '초원', path: [{x:0,y:140},{x:120,y:140},{x:120,y:60},{x:240,y:60},{x:240,y:200},{x:360,y:200}], bg:'#1e293b' },
+  { name: '숲길', path: [{x:0,y:80},{x:80,y:80},{x:80,y:200},{x:200,y:200},{x:200,y:40},{x:360,y:40}], bg:'#14532d' },
+  { name: '사막', path: [{x:0,y:200},{x:100,y:200},{x:100,y:100},{x:260,y:100},{x:260,y:180},{x:360,y:180}], bg:'#78350f' },
+  { name: '설원', path: [{x:0,y:60},{x:160,y:60},{x:160,y:220},{x:280,y:220},{x:280,y:100},{x:360,y:100}], bg:'#0f172a' }
+];
+let tdCurrentMap = 0;
+let tdPath = tdMaps[0].path;
+function getCurrentMap() {
+  // 웨이브 5, 10, 15마다 맵 전환
+  const idx = Math.min(Math.floor((tdWave - 1) / 5), tdMaps.length - 1);
+  return idx;
+}
+function applyMap() {
+  const idx = getCurrentMap();
+  const changed = idx !== tdCurrentMap;
+  tdCurrentMap = idx;
+  tdPath = tdMaps[idx].path;
+  if (changed) {
+    tdTowers = []; // 타워 흔적 완전 초기화
+    alert('새로운 맵으로 이동했습니다!\n' + tdMaps[idx].name + '\n타워를 다시 배치하세요.');
+  }
+  const canvas = document.getElementById('tdCanvas');
+  if (canvas) canvas.style.background = tdMaps[tdCurrentMap].bg;
+  updateTDUI();
+  drawTD();
+}
+function resetTD() {
+  tdTowers = []; tdEnemies = []; tdMoney = 150; tdLives = 10; tdWave = 1; tdRunning = false; tdSelectedTower = null;
+  tdCurrentMap = 0;
+  tdPath = tdMaps[0].path;
+  if (tdAnim) cancelAnimationFrame(tdAnim);
+  updateTDUI();
+  applyMap();
+  drawTD();
+  const canvas = document.getElementById('tdCanvas');
+  canvas.onclick = onTDCanvasClick;
+}
+function selectTDType(type) {
+  tdSelectedType = type;
+  tdSelectedTower = null;
+  ['basic','sniper','splash','slow','rapid','laser'].forEach(t => {
+    const btn = document.getElementById('tdType' + t.charAt(0).toUpperCase() + t.slice(1));
+    if (btn) btn.style.opacity = t === type ? '1' : '0.55';
+  });
+  drawTD();
+}
+function updateTDUI() {
+  document.getElementById('tdMoney').textContent = tdMoney;
+  document.getElementById('tdLives').textContent = tdLives;
+  document.getElementById('tdWave').textContent = tdWave;
+  const mapEl = document.getElementById('tdMapName');
+  if (mapEl) mapEl.textContent = tdMaps[tdCurrentMap].name;
+}
+function isOnPath(x, y) {
+  if (Math.abs(y - 140) < 28 && x < 140) return true;
+  if (Math.abs(x - 120) < 28 && y < 160) return true;
+  if (Math.abs(y - 60) < 28 && x > 100 && x < 260) return true;
+  if (Math.abs(x - 240) < 28 && y > 40 && y < 220) return true;
+  if (Math.abs(y - 200) < 28 && x > 220) return true;
+  return false;
+}
+const TD_CELL = 40;
+function getTDCell(x, y) {
+  return {cx: Math.floor(x / TD_CELL), cy: Math.floor(y / TD_CELL)};
+}
+function cellCenter(cx, cy) {
+  return {x: cx * TD_CELL + TD_CELL/2, y: cy * TD_CELL + TD_CELL/2};
+}
+function isCellOnPath(cx, cy) {
+  const {x, y} = cellCenter(cx, cy);
+  return isOnPath(x, y);
+}
+function showTDGameOver() {
+  const modal = document.getElementById('tdGameOverModal');
+  if (!modal) return;
+  document.getElementById('tdGameOverWave').textContent = tdWave;
+  modal.style.display = 'flex';
+}
+function retryCurrentWave() {
+  document.getElementById('tdGameOverModal').style.display = 'none';
+  tdLives = 10;
+  tdEnemies = [];
+  updateTDUI();
+  drawTD();
+}
+function exitToMainFromTD() {
+  document.getElementById('tdGameOverModal').style.display = 'none';
+  showMain();
+}
+function confirmResetTD() {
+  document.getElementById('tdResetModal').style.display = 'flex';
+}
+function closeResetModal() {
+  document.getElementById('tdResetModal').style.display = 'none';
+}
+function doResetTD() {
+  closeResetModal();
+  resetTD();
+}
+function openTDModal(tower) {
+  tdSelectedTower = tower;
+  const info = tdTypes[tower.type];
+  const upCost = info.upgrade * tower.level;
+  document.getElementById('tdModalTitle').textContent = info.name + ' 타워 (Lv.' + tower.level + ')';
+  let msg = '공격력: ' + tower.damage + '<br>사거리: ' + tower.range + '<br>';
+  if (tower.level < 3) {
+    msg += '<br><b>다음 업그레이드: ' + upCost + '원</b><br>(사거리·공격력 상승)';
+  } else {
+    msg += '<br>최대 레벨입니다.';
+  }
+  document.getElementById('tdModalInfo').innerHTML = msg;
+  const upBtn = document.getElementById('tdUpgradeBtn');
+  upBtn.disabled = tower.level >= 3 || tdMoney < upCost;
+  upBtn.style.opacity = upBtn.disabled ? '0.5' : '1';
+  document.getElementById('tdTowerModal').style.display = 'flex';
+}
+function closeTDModal() {
+  document.getElementById('tdTowerModal').style.display = 'none';
+  tdSelectedTower = null;
+}
+function upgradeSelectedTower() {
+  if (!tdSelectedTower) return;
+  const t = tdSelectedTower;
+  const upCost = tdTypes[t.type].upgrade * t.level;
+  if (t.level >= 3 || tdMoney < upCost) return;
+  tdMoney -= upCost;
+  t.level++;
+  t.range += 12;
+  t.damage += 5;
+  updateTDUI();
+  closeTDModal();
+  drawTD();
+}
+function removeSelectedTower() {
+  if (!tdSelectedTower) return;
+  const refund = Math.floor(tdTypes[tdSelectedTower.type].cost * 0.5 * tdSelectedTower.level);
+  if (confirm('타워를 제거하시겠습니까?\n' + refund + '원이 환불됩니다.')) {
+    tdMoney += refund;
+    tdTowers = tdTowers.filter(t => t !== tdSelectedTower);
+    updateTDUI();
+    closeTDModal();
+    drawTD();
+  }
+}
+function onTDCanvasClick(e) {
+  const rect = e.target.getBoundingClientRect();
+  const x = (e.clientX - rect.left) * (360 / rect.width);
+  const y = (e.clientY - rect.top) * (280 / rect.height);
+  const {cx, cy} = getTDCell(x, y);
+  const center = cellCenter(cx, cy);
+  const existing = tdTowers.find(t => Math.floor(t.x / TD_CELL) === cx && Math.floor(t.y / TD_CELL) === cy);
+  if (existing) {
+    openTDModal(existing);
+    return;
+  }
+  // 새 타워 설치
+  if (tdRunning) return;
+  const type = tdTypes[tdSelectedType];
+  if (tdMoney < type.cost) return;
+  tdTowers.push({x: center.x, y: center.y, type: tdSelectedType, range: type.range, damage: type.damage, cooldown: 0, level: 1});
+  tdMoney -= type.cost;
+  updateTDUI();
+  drawTD();
+}
+function drawTD() {
+  const canvas = document.getElementById('tdCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, 360, 280);
+  // 바둑판 가이드 라인 (웨이브 전 설치 중에는 항상 표시)
+  if (!tdRunning) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x <= 360; x += TD_CELL) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 280); ctx.stroke();
+    }
+    for (let y = 0; y <= 280; y += TD_CELL) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(360, y); ctx.stroke();
+    }
+  }
+  // 경로
+  ctx.strokeStyle = '#475569';
+  ctx.lineWidth = 22;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  tdPath.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+  ctx.stroke();
+  // 타워
+  tdTowers.forEach(t => {
+    const info = tdTypes[t.type];
+    if (tdSelectedTower === t || !tdRunning) {
+      ctx.strokeStyle = info.color + '66';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(t.x, t.y, t.range, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.fillStyle = info.color;
+    ctx.beginPath();
+    ctx.arc(t.x, t.y, 13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(t.level, t.x, t.y + 4);
+    if (t.lastShot && t.lastShot.time > 0) {
+      ctx.strokeStyle = info.color;
+      ctx.lineWidth = t.type === 'sniper' ? 2 : 3;
+      ctx.beginPath();
+      ctx.moveTo(t.x, t.y);
+      ctx.lineTo(t.lastShot.x, t.lastShot.y);
+      ctx.stroke();
+      if (t.type === 'splash') {
+        ctx.strokeStyle = '#fca5a5';
+        ctx.beginPath();
+        ctx.arc(t.lastShot.x, t.lastShot.y, 18 + (10 - t.lastShot.time) * 1.5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      t.lastShot.time--;
+    }
+  });
+  // 적
+  tdEnemies.forEach(e => {
+    const pos = getTDPos(e.progress);
+    ctx.fillStyle = e.hp > e.maxHp * 0.5 ? '#ef4444' : '#f97316';
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, 8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#111';
+    ctx.fillRect(pos.x - 10, pos.y - 14, 20, 3);
+    ctx.fillStyle = '#22c55e';
+    ctx.fillRect(pos.x - 10, pos.y - 14, 20 * (e.hp / e.maxHp), 3);
+  });
+}
+function startTDWave() {
+  if (tdRunning) return;
+  tdRunning = true;
+  tdSelectedTower = null;
+  const count = 4 + tdWave * 2;
+  for (let i = 0; i < count; i++) {
+    setTimeout(() => {
+      if (tdRunning) tdEnemies.push({progress: 0, hp: 25 + tdWave * 8, maxHp: 25 + tdWave * 8, speed: 0.7 + tdWave * 0.08});
+    }, i * 450);
+  }
+  if (tdAnim) cancelAnimationFrame(tdAnim);
+  tdLoop();
+}
+function tdLoop() {
+  if (!tdRunning) return;
+  tdEnemies.forEach(e => {
+    e.progress += e.speed * 0.007;
+    if (e.progress >= 1) { tdLives--; e.hp = 0; }
+  });
+  tdEnemies = tdEnemies.filter(e => e.hp > 0 && e.progress < 1.05);
+  tdTowers.forEach(t => {
+    const info = tdTypes[t.type];
+    if (t.cooldown > 0) { t.cooldown--; return; }
+    const targets = tdEnemies.filter(e => {
+      const pos = getTDPos(e.progress);
+      return Math.hypot(pos.x - t.x, pos.y - t.y) < t.range;
+    });
+    if (targets.length) {
+      const target = targets[0];
+      const pos = getTDPos(target.progress);
+      if (t.type === 'splash') {
+        tdEnemies.forEach(e => {
+          const ep = getTDPos(e.progress);
+          if (Math.hypot(ep.x - pos.x, ep.y - pos.y) < (info.splash || 40)) e.hp -= t.damage;
+        });
+      } else if (t.type === 'slow') {
+        target.hp -= t.damage;
+        target.speed *= (info.slow || 0.7);
+        if (target.speed < 0.2) target.speed = 0.2;
+      } else {
+        target.hp -= t.damage;
+      }
+      t.cooldown = Math.max(10, info.speed - t.level * 5);
+      t.lastShot = {x: pos.x, y: pos.y, time: 10};
+      if (target.hp <= 0) tdMoney += 6 + t.level * 2;
+    }
+  });
+  updateTDUI();
+  drawTD();
+  if (tdLives <= 0) {
+    tdRunning = false;
+    showTDGameOver();
+    return;
+  }
+  if (tdEnemies.length === 0 && tdRunning) {
+    setTimeout(() => {
+      if (tdEnemies.length === 0 && tdRunning) {
+        tdRunning = false;
+        tdWave++;
+        tdMoney += 50 + tdWave * 5;
+        applyMap();
+        updateTDUI();
+        alert('웨이브 클리어! 보상 획득');
+      }
+    }, 1200);
+  }
+  tdAnim = requestAnimationFrame(tdLoop);
+}
+function getTDPos(p) {
+  const segs = tdPath.length - 1;
+  const total = Math.min(p * segs, segs - 0.001);
+  const idx = Math.floor(total);
+  const t = total - idx;
+  const a = tdPath[idx], b = tdPath[idx + 1];
+  return {x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t};
+}
+</script>
+</body>
+</html>
