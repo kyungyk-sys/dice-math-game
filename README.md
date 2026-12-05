@@ -1,1 +1,1 @@
-# Simple Game for Kids
+# Simple Games for Kids
