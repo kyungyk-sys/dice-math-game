@@ -1,1 +1,1 @@
-# dice-math-game
+# Simple Game for Kids
